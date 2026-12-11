@@ -64,6 +64,7 @@
             action="{{ url_for('perform_draw', admin_token=group.admin_token) }}"
             data-confirm="Refazer o sorteio mantendo os participantes, dicas e restrições? Os links anteriores deixarão de funcionar."
           >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-outline btn-full">Refazer sorteio</button>
           </form>
         </div>

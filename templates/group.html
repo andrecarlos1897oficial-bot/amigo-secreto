@@ -44,6 +44,7 @@
           </a>
         {% else %}
           <form method="post" action="{{ url_for('perform_draw', admin_token=group.admin_token) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-coral" {% if total_p < 3 %}disabled{% endif %}>
               Realizar sorteio
             </button>
@@ -78,6 +79,7 @@
 
       <div id="quick-add-participant" class="quick-add-panel" {% if total_p >= 3 %}hidden{% endif %}>
         <form class="form-stack" method="post" action="{{ url_for('add_participant', admin_token=group.admin_token) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="field">
             <label for="p-name">Nome</label>
             <input id="p-name" class="input" type="text" name="name" placeholder="Ex: Marina" required>
@@ -119,6 +121,7 @@
                   method="post"
                   action="{{ url_for('edit_participant', admin_token=group.admin_token, participant_id=p.id) }}"
                 >
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <div class="field">
                     <label for="edit-p-name-{{ p.id }}">Nome</label>
                     <input id="edit-p-name-{{ p.id }}" class="input" type="text" name="name" value="{{ p.name }}" required>
@@ -138,6 +141,7 @@
                   data-confirm="Remover {{ p.name }} do grupo?"
                   style="margin-top: 8px;"
                 >
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="btn btn-danger-ghost btn-sm">Remover participante</button>
                 </form>
               </div>
@@ -178,6 +182,7 @@
                   action="{{ url_for('remove_restriction', admin_token=group.admin_token, restriction_id=r.id) }}"
                   style="display: inline;"
                 >
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="pair-chip-remove" title="Remover restrição" aria-label="Remover restrição">×</button>
                 </form>
               </span>
@@ -190,6 +195,7 @@
         {% if total_p >= 2 %}
           <div id="add-restriction-panel" class="inline-edit" {% if restrictions %}hidden{% endif %}>
             <form class="form-stack" method="post" action="{{ url_for('add_restriction', admin_token=group.admin_token) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <div class="form-row-2">
                 <div class="field">
                   <label for="r-a">Pessoa 1</label>
@@ -222,6 +228,7 @@
 
         <div id="edit-group-panel" class="inline-edit" hidden>
           <form class="form-stack" method="post" action="{{ url_for('edit_group', admin_token=group.admin_token) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="field">
               <label for="edit-name">Nome do grupo</label>
               <input id="edit-name" class="input" type="text" name="name" value="{{ group.name }}" required>
@@ -249,6 +256,7 @@
             data-confirm="Excluir este grupo e todos os dados do sorteio?"
             style="margin-top: 10px;"
           >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-danger-ghost btn-sm">Excluir grupo</button>
           </form>
         </div>

@@ -237,6 +237,37 @@ def get_group_by_token(admin_token: str) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+def list_groups_by_tokens(tokens: list[str], limit: int = 12) -> list[dict[str, Any]]:
+    """Retorna apenas os grupos cujos admin_tokens pertencem à sessão atual."""
+    unique_tokens = [t for t in dict.fromkeys(tokens) if t][:limit]
+    if not unique_tokens:
+        return []
+
+    if use_firestore():
+        items: list[dict[str, Any]] = []
+        for token in unique_tokens:
+            doc = _fs_get_group_doc(token)
+            if doc:
+                doc["participant_count"] = len(doc.get("participants", []))
+                items.append(doc)
+        return items
+
+    placeholders = ",".join("?" for _ in unique_tokens)
+    with get_connection() as conn:
+        rows = conn.execute(
+            f"""
+            SELECT
+                g.*,
+                (SELECT COUNT(*) FROM participants p WHERE p.group_id = g.id) AS participant_count
+            FROM groups g
+            WHERE g.admin_token IN ({placeholders})
+            """,
+            unique_tokens,
+        ).fetchall()
+    by_token = {r["admin_token"]: dict(r) for r in rows}
+    return [by_token[t] for t in unique_tokens if t in by_token]
+
+
 def list_recent_groups(limit: int = 8) -> list[dict[str, Any]]:
     if use_firestore():
         snaps = get_firestore_client().collection("groups").stream()

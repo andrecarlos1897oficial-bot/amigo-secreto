@@ -289,4 +289,40 @@ def test_firestore_backend_full_flow(monkeypatch):
         db.set_firestore_client(None)
 
 
+def test_group_privacy_between_sessions(tmp_path, monkeypatch):
+    monkeypatch.setenv("AMIGO_SECRETO_DB", str(tmp_path / "privacy.db"))
+    app = create_app()
+    app.config["TESTING"] = True
+
+    with app.test_client() as user_a, app.test_client() as user_b:
+        user_a.post("/grupos", data={"name": "Grupo Privado A"})
+        assert b"Grupo Privado A" in user_a.get("/").data
+        assert b"Grupo Privado A" not in user_b.get("/").data
+
+
+def test_security_headers_and_csrf_protection(tmp_path, monkeypatch):
+    monkeypatch.setenv("AMIGO_SECRETO_DB", str(tmp_path / "sec.db"))
+    app = create_app()
+    app.config["TESTING"] = False
+
+    with app.test_client() as sec_client:
+        home = sec_client.get("/")
+        assert home.status_code == 200
+        assert home.headers["X-Content-Type-Options"] == "nosniff"
+        assert home.headers["X-Frame-Options"] == "DENY"
+        assert home.headers["Referrer-Policy"] == "no-referrer"
+
+        # POST sem CSRF deve ser bloqueado com 403
+        blocked = sec_client.post("/grupos", data={"name": "Sem Token"})
+        assert blocked.status_code == 403
+
+        # POST com CSRF válido da sessão funciona
+        match = re.search(rb'name="csrf_token" value="([^"]+)"', home.data)
+        assert match is not None
+        csrf = match.group(1).decode("utf-8")
+        ok = sec_client.post("/grupos", data={"name": "Com Token", "csrf_token": csrf})
+        assert ok.status_code == 302
+
+
+
 

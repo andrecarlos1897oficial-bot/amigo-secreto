@@ -27,6 +27,7 @@
     </div>
 
     <form class="form-stack" method="post" action="{{ url_for('create_group') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field">
         <label for="group-name">Nome do grupo</label>
         <input

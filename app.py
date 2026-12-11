@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 from urllib.parse import quote
 
 from flask import (
@@ -13,29 +14,76 @@ from flask import (
     redirect,
     render_template,
     request,
+    session,
     url_for,
 )
 
 import db
 from draw_engine import DrawError, run_draw
 
+MAX_PARTICIPANTS_PER_GROUP = 100
+
+
+def _clean_text(value: str, max_len: int) -> str:
+    return (value or "").strip()[:max_len]
+
+
+def _get_csrf_token() -> str:
+    token = session.get("_csrf_token")
+    if not token:
+        token = secrets.token_urlsafe(24)
+        session["_csrf_token"] = token
+    return token
+
 
 def create_app() -> Flask:
     app = Flask(__name__)
     app.secret_key = os.environ.get("SECRET_KEY", "amigo-secreto-local-dev-key")
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["SESSION_COOKIE_SECURE"] = bool(os.environ.get("VERCEL"))
     db.init_db()
+
+    @app.context_processor
+    def inject_security_helpers():
+        return {"csrf_token": _get_csrf_token}
+
+    @app.before_request
+    def verify_csrf():
+        if request.method != "POST":
+            return None
+        if app.config.get("TESTING"):
+            return None
+        if request.path.startswith("/api/revelar/"):
+            return None
+        expected = session.get("_csrf_token")
+        provided = request.form.get("csrf_token", "")
+        if not expected or not provided or not secrets.compare_digest(expected, provided):
+            abort(403)
+        return None
+
+    @app.after_request
+    def apply_security_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if request.path.startswith("/revelar/") or request.path.startswith("/api/revelar/"):
+            response.headers["Cache-Control"] = "no-store, max-age=0"
+        return response
 
     @app.route("/")
     def index():
-        recent_groups = db.list_recent_groups()
+        owned_tokens = session.get("owned_tokens", [])
+        recent_groups = db.list_groups_by_tokens(owned_tokens)
         return render_template("index.html", recent_groups=recent_groups)
 
     @app.route("/grupos", methods=["POST"])
     def create_group():
-        name = request.form.get("name", "").strip()
-        event_date = request.form.get("event_date", "").strip()
-        location = request.form.get("location", "").strip()
-        budget = request.form.get("budget", "").strip()
+        name = _clean_text(request.form.get("name", ""), 80)
+        event_date = _clean_text(request.form.get("event_date", ""), 40)
+        location = _clean_text(request.form.get("location", ""), 100)
+        budget = _clean_text(request.form.get("budget", ""), 40)
 
         if not name:
             flash("Informe um nome para o grupo.", "error")
@@ -47,6 +95,8 @@ def create_app() -> Flask:
             location=location,
             budget=budget,
         )
+        owned = [t for t in session.get("owned_tokens", []) if t != group["admin_token"]]
+        session["owned_tokens"] = [group["admin_token"], *owned][:12]
         flash("Grupo criado. Agora adicione os participantes.", "success")
         return redirect(url_for("group_dashboard", admin_token=group["admin_token"]))
 
@@ -111,7 +161,7 @@ def create_app() -> Flask:
         if not group:
             abort(404)
 
-        name = request.form.get("name", "").strip()
+        name = _clean_text(request.form.get("name", ""), 80)
         if not name:
             flash("O nome do grupo não pode ficar vazio.", "error")
             return redirect(url_for("group_dashboard", admin_token=admin_token))
@@ -119,9 +169,9 @@ def create_app() -> Flask:
         db.update_group(
             group_id=group["id"],
             name=name,
-            event_date=request.form.get("event_date", ""),
-            location=request.form.get("location", ""),
-            budget=request.form.get("budget", ""),
+            event_date=_clean_text(request.form.get("event_date", ""), 40),
+            location=_clean_text(request.form.get("location", ""), 100),
+            budget=_clean_text(request.form.get("budget", ""), 40),
         )
         flash("Detalhes do grupo atualizados.", "success")
         return redirect(url_for("group_dashboard", admin_token=admin_token))
@@ -133,6 +183,9 @@ def create_app() -> Flask:
             abort(404)
 
         db.delete_group(group["id"])
+        session["owned_tokens"] = [
+            t for t in session.get("owned_tokens", []) if t != admin_token
+        ]
         flash("Grupo excluído.", "success")
         return redirect(url_for("index"))
 
@@ -142,10 +195,17 @@ def create_app() -> Flask:
         if not group:
             abort(404)
 
-        name = request.form.get("name", "").strip()
-        wishlist = request.form.get("wishlist", "").strip()
+        name = _clean_text(request.form.get("name", ""), 60)
+        wishlist = _clean_text(request.form.get("wishlist", ""), 240)
         if not name:
             flash("Informe o nome do participante.", "error")
+            return redirect(url_for("group_dashboard", admin_token=admin_token))
+
+        if len(db.list_participants(group["id"])) >= MAX_PARTICIPANTS_PER_GROUP:
+            flash(
+                f"Limite de {MAX_PARTICIPANTS_PER_GROUP} participantes por grupo atingido.",
+                "error",
+            )
             return redirect(url_for("group_dashboard", admin_token=admin_token))
 
         had_draw = bool(group["drawn_at"])
@@ -168,8 +228,8 @@ def create_app() -> Flask:
         if not group:
             abort(404)
 
-        name = request.form.get("name", "").strip()
-        wishlist = request.form.get("wishlist", "").strip()
+        name = _clean_text(request.form.get("name", ""), 60)
+        wishlist = _clean_text(request.form.get("wishlist", ""), 240)
         if not name:
             flash("O nome do participante não pode ficar vazio.", "error")
             return redirect(url_for("group_dashboard", admin_token=admin_token))
