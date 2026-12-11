@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Bancos locais e credenciais
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.local
+*firebase*adminsdk*.json
+serviceAccountKey.json
+
+# Vercel e arquivos originais pesados
+.vercel/
+static/envelope.jpeg

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Amigo Secreto — Criar grupo{% endblock %}
+
+{% block topbar_badge %}
+  <span class="nav-pill">Início</span>
+{% endblock %}
+
+{% block topbar_links %}
+  <a class="nav-link is-active" href="{{ url_for('index') }}">Meus Grupos</a>
+{% endblock %}
+
+{% block content %}
+<section class="screen-split">
+  <!-- Tela 1: Criar grupo -->
+  <div class="card">
+    <div class="card-head">
+      <h1 class="card-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+          <path d="M12 8v13"></path>
+          <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
+          <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"></path>
+        </svg>
+        <span>Criar grupo</span>
+      </h1>
+    </div>
+
+    <form class="form-stack" method="post" action="{{ url_for('create_group') }}">
+      <div class="field">
+        <label for="group-name">Nome do grupo</label>
+        <input
+          id="group-name"
+          class="input"
+          type="text"
+          name="name"
+          placeholder="Família Silva 2026"
+          required
+        >
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="group-budget">Faixa de valor</label>
+          <input
+            id="group-budget"
+            class="input"
+            type="text"
+            name="budget"
+            placeholder="Até R$ 80"
+          >
+        </div>
+        <div class="field">
+          <label for="group-date">Data</label>
+          <input
+            id="group-date"
+            class="input"
+            type="text"
+            name="event_date"
+            placeholder="24 de Dezembro"
+          >
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="group-location">Local</label>
+        <input
+          id="group-location"
+          class="input"
+          type="text"
+          name="location"
+          placeholder="Casa da Vó / Reunião"
+        >
+      </div>
+
+      <button type="submit" class="btn btn-coral btn-full">Criar grupo</button>
+    </form>
+  </div>
+
+  <!-- Lista de grupos já criados -->
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>Meus grupos ({{ recent_groups|length }})</span>
+      </h2>
+    </div>
+
+    {% if recent_groups %}
+      <ul class="participant-list">
+        {% for g in recent_groups %}
+          <li class="participant-item">
+            <a class="participant-row" href="{{ url_for('group_dashboard', admin_token=g.admin_token) }}">
+              <div class="participant-info">
+                <span class="avatar avatar-{{ loop.index0 % 6 }}">{{ g.name[:1]|upper }}</span>
+                <div class="participant-text">
+                  <div class="participant-name">{{ g.name }}</div>
+                  <div class="participant-hint">
+                    {{ g.participant_count }} {% if g.participant_count == 1 %}participante{% else %}participantes{% endif %}
+                    {% if g.drawn_at %}· Sorteio pronto{% else %}· Em preparo{% endif %}
+                  </div>
+                </div>
+              </div>
+              <span class="btn btn-outline btn-sm">Abrir</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty-note">Crie seu primeiro grupo ao lado para cadastrar os participantes e fazer o sorteio.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Modo presencial — {{ group.name }}{% endblock %}
+
+{% block topbar_badge %}
+  <span class="nav-pill nav-pill-active">Modo presencial</span>
+{% endblock %}
+
+{% block topbar_links %}
+  <a class="nav-link" href="{{ url_for('index') }}">Meus Grupos</a>
+  <a class="nav-link" href="{{ url_for('group_dashboard', admin_token=group.admin_token) }}">Participantes</a>
+  <a class="nav-link" href="{{ url_for('draw_results', admin_token=group.admin_token) }}">Sorteio e Links</a>
+  <a class="nav-link is-active" href="{{ url_for('presencial_mode', admin_token=group.admin_token) }}">Modo Presencial</a>
+{% endblock %}
+
+{% block content %}
+<section class="screen-workspace">
+  <div class="card">
+    <div class="presencial-header">
+      <div>
+        <h1 class="card-title" style="font-size: 20px;">Modo presencial — {{ group.name }}</h1>
+        <p class="muted" style="margin-top: 4px;">
+          Toque no seu nome, confirme que está com o aparelho em mãos e esconda antes de passar para o próximo.
+        </p>
+      </div>
+      <span id="presencial-progress" class="nav-pill nav-pill-active">
+        {{ viewed_count }} de {{ assignments|length }} já revelaram
+      </span>
+    </div>
+
+    <div class="presencial-grid" aria-label="Participantes do sorteio">
+      {% for item in assignments %}
+        <button
+          type="button"
+          class="person-tile"
+          data-person-token="{{ item.reveal_token }}"
+          data-person-name="{{ item.giver_name }}"
+          data-viewed="{{ '1' if item.viewed_at else '0' }}"
+        >
+          <div class="person-tile-left">
+            <span class="avatar avatar-{{ loop.index0 % 6 }}">{{ item.giver_name[:1]|upper }}</span>
+            <span class="person-tile-name">{{ item.giver_name }}</span>
+          </div>
+          {% if item.viewed_at %}
+            <span class="nav-pill nav-pill-active status-pill">Já revelou</span>
+          {% else %}
+            <span class="nav-pill status-pill">Aguardando</span>
+          {% endif %}
+        </button>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<div id="presencial-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" hidden>
+  <div class="envelope-card">
+    <div id="p-shield" class="reveal-shield">
+      <img
+        class="envelope-img"
+        src="{{ url_for('static', filename='envelope.png') }}"
+        alt=""
+        aria-hidden="true"
+      >
+
+      <div class="envelope-group">Passe o aparelho para</div>
+      <h2 id="p-pass-name" class="envelope-heading"></h2>
+      <p class="envelope-note">
+        Apenas esta pessoa deve olhar a tela ao tocar abaixo.
+      </p>
+      <div id="p-error" class="flash flash-error" style="margin-bottom: 14px;" hidden></div>
+      <div class="stack-sm">
+        <button id="p-confirm-btn" type="button" class="btn btn-coral btn-full"></button>
+        <button id="p-cancel-btn" type="button" class="btn btn-ghost btn-full">Cancelar</button>
+      </div>
+    </div>
+
+    <div id="p-result" class="reveal-result" hidden>
+      <div class="envelope-group">{{ group.name }}</div>
+      <div class="reveal-target-box">
+        <div class="reveal-target-label">Seu amigo secreto é</div>
+        <div id="p-target-name" class="reveal-target-name"></div>
+        <div class="wishlist-box">
+          <div class="wishlist-box-label">Dica de presente</div>
+          <div id="p-wishlist-text" class="wishlist-box-text"></div>
+        </div>
+      </div>
+
+      {% if group.event_date or group.location or group.budget %}
+        <div class="event-summary">
+          {% if group.event_date %}<span>Data: {{ group.event_date }}</span>{% endif %}
+          {% if group.location %}<span>Local: {{ group.location }}</span>{% endif %}
+          {% if group.budget %}<span>Valor: {{ group.budget }}</span>{% endif %}
+        </div>
+      {% endif %}
+
+      <div style="margin-top: 18px;">
+        <button id="p-done-btn" type="button" class="btn btn-coral btn-full">
+          Esconder e devolver o aparelho
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

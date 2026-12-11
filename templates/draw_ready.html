@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Sorteio pronto — {{ group.name }}{% endblock %}
+
+{% block topbar_badge %}
+  <span class="nav-pill nav-pill-active">Sorteio ativo</span>
+{% endblock %}
+
+{% block topbar_links %}
+  <a class="nav-link" href="{{ url_for('index') }}">Meus Grupos</a>
+  <a class="nav-link" href="{{ url_for('group_dashboard', admin_token=group.admin_token) }}">Participantes</a>
+  <a class="nav-link is-active" href="{{ url_for('draw_results', admin_token=group.admin_token) }}">Sorteio e Links</a>
+  <a class="nav-link" href="{{ url_for('presencial_mode', admin_token=group.admin_token) }}">Modo Presencial</a>
+{% endblock %}
+
+{% block content %}
+{% set total_a = assignments|length %}
+<section class="screen-workspace">
+  <div class="draw-2col">
+    <!-- Coluna esquerda: KPI + Anel Sorteio pronto + Modo presencial + Histórico -->
+    <div class="bento-col">
+      <div class="card kpi-card">
+        <div>
+          <div class="kpi-label">Valor sugerido:</div>
+          <div class="kpi-value">{{ group.budget or "Livre" }}</div>
+        </div>
+        <div>
+          <div class="kpi-label">Data:</div>
+          <div class="kpi-value">{{ group.event_date or "A definir" }}</div>
+        </div>
+      </div>
+
+      <div class="card envelope-center">
+        <div class="card-head" style="width: 100%; justify-content: flex-start;">
+          <h1 class="card-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+            <span>Sorteio pronto</span>
+          </h1>
+        </div>
+
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring-track" cx="60" cy="60" r="48"></circle>
+            <circle class="ring-progress" cx="60" cy="60" r="48" stroke-dasharray="301.59" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-count">{{ total_a }} / {{ total_a }}</div>
+            <div class="ring-caption">sorteados</div>
+          </div>
+        </div>
+
+        <span class="ready-badge ready-badge-ok">✓ Pronto para enviar ({{ viewed_count }}/{{ total_a }} viram)</span>
+
+        <div class="stack-sm" style="width: 100%;">
+          <a class="btn btn-coral btn-full" href="{{ url_for('presencial_mode', admin_token=group.admin_token) }}">
+            Abrir modo presencial
+          </a>
+          <form
+            style="width: 100%;"
+            method="post"
+            action="{{ url_for('perform_draw', admin_token=group.admin_token) }}"
+            data-confirm="Refazer o sorteio mantendo os participantes, dicas e restrições? Os links anteriores deixarão de funcionar."
+          >
+            <button type="submit" class="btn btn-outline btn-full">Refazer sorteio</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card card-compact">
+        <div class="history-row">
+          <span class="card-title" style="font-size: 14px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+              <path d="M12 7v5l4 2"></path>
+            </svg>
+            <span>Histórico de sorteios</span>
+          </span>
+          <span class="history-meta">Rodada {{ group.draw_round }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coluna direita: Links secretos individuais -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Links secretos individuais</h2>
+          <p class="muted" style="margin-top: 3px;">Envie cada link apenas para a pessoa correspondente. O resultado nunca aparece aqui.</p>
+        </div>
+        <span class="nav-pill">{{ viewed_count }} de {{ total_a }}</span>
+      </div>
+
+      <div class="links-stack">
+        {% for item in assignments %}
+          <div class="link-item">
+            <div class="participant-info">
+              <span class="avatar avatar-{{ loop.index0 % 6 }}">{{ item.giver_name[:1]|upper }}</span>
+              <div class="participant-text">
+                <div class="participant-name">{{ item.giver_name }}</div>
+                <div class="participant-hint">
+                  {% if item.viewed_at %}Revelado{% else %}Pendente{% endif %}
+                </div>
+              </div>
+            </div>
+            <div class="link-actions">
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                data-copy-url="{{ item.reveal_url }}"
+              >
+                Copiar link
+              </button>
+              <a
+                class="btn btn-sky btn-sm"
+                href="{{ item.whatsapp_url }}"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Enviar no WhatsApp
+              </a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

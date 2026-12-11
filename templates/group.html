@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}{{ group.name }} — Participantes{% endblock %}
+
+{% block topbar_badge %}
+  {% if group.drawn_at and assignments %}
+    <span class="nav-pill nav-pill-active">Sorteio ativo</span>
+  {% else %}
+    <span class="nav-pill">Em preparo</span>
+  {% endif %}
+{% endblock %}
+
+{% block topbar_links %}
+  <a class="nav-link" href="{{ url_for('index') }}">Meus Grupos</a>
+  <a class="nav-link is-active" href="{{ url_for('group_dashboard', admin_token=group.admin_token) }}">Participantes</a>
+  {% if group.drawn_at and assignments %}
+    <a class="nav-link" href="{{ url_for('draw_results', admin_token=group.admin_token) }}">Sorteio e Links</a>
+    <a class="nav-link" href="{{ url_for('presencial_mode', admin_token=group.admin_token) }}">Modo Presencial</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% set total_p = participants|length %}
+<section class="screen-workspace">
+  <!-- Cabeçalho do grupo + ação principal -->
+  <div class="card">
+    <div class="group-banner">
+      <div>
+        <h1 class="group-banner-title">{{ group.name }}</h1>
+        <div class="group-banner-meta">
+          <span>Valor: {{ group.budget or "Livre" }}</span>
+          <span>Data: {{ group.event_date or "A definir" }}</span>
+          {% if group.location %}<span>Local: {{ group.location }}</span>{% endif %}
+        </div>
+      </div>
+
+      <div class="group-banner-actions">
+        {% if group.drawn_at and assignments %}
+          <a class="btn btn-sky" href="{{ url_for('draw_results', admin_token=group.admin_token) }}">
+            Ver sorteio e links
+          </a>
+          <a class="btn btn-outline" href="{{ url_for('presencial_mode', admin_token=group.admin_token) }}">
+            Modo presencial
+          </a>
+        {% else %}
+          <form method="post" action="{{ url_for('perform_draw', admin_token=group.admin_token) }}">
+            <button type="submit" class="btn btn-coral" {% if total_p < 3 %}disabled{% endif %}>
+              Realizar sorteio
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Tela 2: Participantes + Restrições e Detalhes -->
+  <div class="workspace-2col">
+    <!-- Coluna principal: Participantes -->
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Participantes ({{ total_p }})</span>
+        </h2>
+        {% if total_p < 3 %}
+          <span class="subtle">Mínimo 3 pessoas</span>
+        {% endif %}
+      </div>
+
+      <button type="button" class="quick-add-trigger" data-toggle-panel="quick-add-participant">
+        <span>+ Adicionar participante</span>
+      </button>
+
+      <div id="quick-add-participant" class="quick-add-panel" {% if total_p >= 3 %}hidden{% endif %}>
+        <form class="form-stack" method="post" action="{{ url_for('add_participant', admin_token=group.admin_token) }}">
+          <div class="field">
+            <label for="p-name">Nome</label>
+            <input id="p-name" class="input" type="text" name="name" placeholder="Ex: Marina" required>
+          </div>
+          <div class="field">
+            <label for="p-wishlist">Dica de presente (opcional)</label>
+            <input id="p-wishlist" class="input" type="text" name="wishlist" placeholder="Livro de suspense, café especial">
+          </div>
+          <button type="submit" class="btn btn-coral btn-sm btn-full">Adicionar participante</button>
+        </form>
+      </div>
+
+      {% if participants %}
+        <ul class="participant-list">
+          {% for p in participants %}
+            <li class="participant-item">
+              <div class="participant-row">
+                <div class="participant-info">
+                  <span class="avatar avatar-{{ loop.index0 % 6 }}">{{ p.name[:1]|upper }}</span>
+                  <div class="participant-text">
+                    <div class="participant-name">{{ p.name }}</div>
+                    <div class="participant-hint">
+                      {% if p.wishlist %}Dica: {{ p.wishlist }}{% else %}Sem dica{% endif %}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  data-toggle-edit="edit-participant-{{ p.id }}"
+                >
+                  Editar
+                </button>
+              </div>
+
+              <div id="edit-participant-{{ p.id }}" class="inline-edit" hidden>
+                <form
+                  class="form-stack"
+                  method="post"
+                  action="{{ url_for('edit_participant', admin_token=group.admin_token, participant_id=p.id) }}"
+                >
+                  <div class="field">
+                    <label for="edit-p-name-{{ p.id }}">Nome</label>
+                    <input id="edit-p-name-{{ p.id }}" class="input" type="text" name="name" value="{{ p.name }}" required>
+                  </div>
+                  <div class="field">
+                    <label for="edit-p-wish-{{ p.id }}">Dica de presente</label>
+                    <input id="edit-p-wish-{{ p.id }}" class="input" type="text" name="wishlist" value="{{ p.wishlist }}">
+                  </div>
+                  <div style="display: flex; gap: 6px;">
+                    <button type="submit" class="btn btn-sky btn-sm">Salvar</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-toggle-edit="edit-participant-{{ p.id }}">Cancelar</button>
+                  </div>
+                </form>
+                <form
+                  method="post"
+                  action="{{ url_for('remove_participant', admin_token=group.admin_token, participant_id=p.id) }}"
+                  data-confirm="Remover {{ p.name }} do grupo?"
+                  style="margin-top: 8px;"
+                >
+                  <button type="submit" class="btn btn-danger-ghost btn-sm">Remover participante</button>
+                </form>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty-note">Nenhum participante cadastrado ainda.</p>
+      {% endif %}
+    </div>
+
+    <!-- Coluna lateral: Restrições + Editar grupo -->
+    <div class="bento-col">
+      <div class="card">
+        <div class="card-head" style="margin-bottom: 12px;">
+          <h2 class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"></path>
+            </svg>
+            <span>Restrições de pares</span>
+          </h2>
+          {% if total_p >= 2 %}
+            <button type="button" class="btn btn-ghost btn-sm" data-toggle-panel="add-restriction-panel">+ Par</button>
+          {% endif %}
+        </div>
+
+        {% if restrictions %}
+          <div class="chip-list">
+            {% for r in restrictions %}
+              <span class="pair-chip">
+                <span>{{ r.participant_a_name }}</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"></path>
+                </svg>
+                <span>{{ r.participant_b_name }}</span>
+                <form
+                  method="post"
+                  action="{{ url_for('remove_restriction', admin_token=group.admin_token, restriction_id=r.id) }}"
+                  style="display: inline;"
+                >
+                  <button type="submit" class="pair-chip-remove" title="Remover restrição" aria-label="Remover restrição">×</button>
+                </form>
+              </span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-note">Nenhuma restrição cadastrada.</p>
+        {% endif %}
+
+        {% if total_p >= 2 %}
+          <div id="add-restriction-panel" class="inline-edit" {% if restrictions %}hidden{% endif %}>
+            <form class="form-stack" method="post" action="{{ url_for('add_restriction', admin_token=group.admin_token) }}">
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="r-a">Pessoa 1</label>
+                  <select id="r-a" class="select" name="participant_a_id" required>
+                    {% for p in participants %}
+                      <option value="{{ p.id }}">{{ p.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="r-b">Pessoa 2</label>
+                  <select id="r-b" class="select" name="participant_b_id" required>
+                    {% for p in participants %}
+                      <option value="{{ p.id }}" {% if loop.index == 2 %}selected{% endif %}>{{ p.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-outline btn-sm btn-full">Bloquear par</button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="card card-compact">
+        <div class="history-row">
+          <span class="card-title" style="font-size: 14px;">Detalhes do grupo</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-toggle-panel="edit-group-panel">Editar</button>
+        </div>
+
+        <div id="edit-group-panel" class="inline-edit" hidden>
+          <form class="form-stack" method="post" action="{{ url_for('edit_group', admin_token=group.admin_token) }}">
+            <div class="field">
+              <label for="edit-name">Nome do grupo</label>
+              <input id="edit-name" class="input" type="text" name="name" value="{{ group.name }}" required>
+            </div>
+            <div class="form-row-2">
+              <div class="field">
+                <label for="edit-budget">Faixa de valor</label>
+                <input id="edit-budget" class="input" type="text" name="budget" value="{{ group.budget }}">
+              </div>
+              <div class="field">
+                <label for="edit-date">Data</label>
+                <input id="edit-date" class="input" type="text" name="event_date" value="{{ group.event_date }}">
+              </div>
+            </div>
+            <div class="field">
+              <label for="edit-location">Local</label>
+              <input id="edit-location" class="input" type="text" name="location" value="{{ group.location }}">
+            </div>
+            <button type="submit" class="btn btn-coral btn-sm btn-full">Salvar alterações</button>
+          </form>
+
+          <form
+            method="post"
+            action="{{ url_for('delete_group', admin_token=group.admin_token) }}"
+            data-confirm="Excluir este grupo e todos os dados do sorteio?"
+            style="margin-top: 10px;"
+          >
+            <button type="submit" class="btn btn-danger-ghost btn-sm">Excluir grupo</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Todo acesso ao banco é feito pelo backend Flask via Firebase Admin SDK.
+    // Bloqueia leitura e escrita direta pelo cliente para proteger o segredo do sorteio.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Seu sorteio — {{ reveal.group_name }}{% endblock %}
+
+{% block topbar_badge %}
+  <span class="nav-pill">Envelope secreto</span>
+{% endblock %}
+
+{% block content %}
+<div class="reveal-shell">
+  <div class="envelope-card">
+    <div id="reveal-shield" class="reveal-shield">
+      <img
+        class="envelope-img"
+        src="{{ url_for('static', filename='envelope.png') }}"
+        alt=""
+        aria-hidden="true"
+      >
+
+      <div class="envelope-group">{{ reveal.group_name }}</div>
+      <h1 class="envelope-heading">Olá, {{ reveal.giver_name }}</h1>
+      <p class="envelope-note">
+        Confirme que ninguém está olhando a tela antes de abrir o envelope.
+      </p>
+      <div id="reveal-error" class="flash flash-error" style="margin-bottom: 14px;" hidden></div>
+      <button
+        id="btn-open-reveal"
+        type="button"
+        class="btn btn-coral btn-full"
+        data-reveal-token="{{ reveal.reveal_token }}"
+      >
+        Abrir meu sorteio
+      </button>
+      <noscript>
+        <p class="subtle" style="margin-top: 12px;">Ative o JavaScript para abrir seu sorteio com segurança.</p>
+      </noscript>
+    </div>
+
+    <div id="reveal-result" class="reveal-result" hidden>
+      <div class="envelope-group">{{ reveal.group_name }}</div>
+      <div class="reveal-target-box">
+        <div class="reveal-target-label">Seu amigo secreto é</div>
+        <div id="reveal-target-name" class="reveal-target-name"></div>
+
+        <div id="reveal-wishlist-wrap" class="wishlist-box">
+          <div class="wishlist-box-label">Dica de presente</div>
+          <div id="reveal-wishlist-text" class="wishlist-box-text"></div>
+        </div>
+      </div>
+
+      {% if reveal.event_date or reveal.location or reveal.budget %}
+        <div class="event-summary">
+          {% if reveal.event_date %}<span>Data: {{ reveal.event_date }}</span>{% endif %}
+          {% if reveal.location %}<span>Local: {{ reveal.location }}</span>{% endif %}
+          {% if reveal.budget %}<span>Valor: {{ reveal.budget }}</span>{% endif %}
+        </div>
+      {% endif %}
+
+      <div style="margin-top: 18px;">
+        <button id="btn-hide-reveal" type="button" class="btn btn-outline btn-full">
+          Esconder novamente
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

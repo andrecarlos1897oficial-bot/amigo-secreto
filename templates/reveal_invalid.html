@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Link indisponível — Amigo Secreto{% endblock %}
+
+{% block content %}
+<div class="reveal-shell">
+  <div class="envelope-card">
+    <h1 class="envelope-heading">Link indisponível</h1>
+    <p class="envelope-note">
+      Este link não existe mais ou foi substituído por um novo sorteio. Peça o link atualizado ao organizador do grupo.
+    </p>
+    <a class="btn btn-outline btn-full" href="{{ url_for('index') }}">Ir para a página inicial</a>
+  </div>
+</div>
+{% endblock %}
