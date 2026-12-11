@@ -13,6 +13,7 @@ from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_DB_PATH = BASE_DIR / "amigo_secreto.db"
+LOCAL_SERVICE_ACCOUNT = BASE_DIR / "serviceAccountKey.json"
 
 _FIRESTORE_CLIENT: Any | None = None
 
@@ -28,6 +29,7 @@ def use_firestore() -> bool:
     return bool(
         os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON")
         or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+        or LOCAL_SERVICE_ACCOUNT.exists()
     )
 
 
@@ -58,6 +60,8 @@ def get_firestore_client() -> Any:
             cred = credentials.Certificate(_parse_service_account_json(raw_json))
         else:
             cred_path = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
+            if not cred_path and LOCAL_SERVICE_ACCOUNT.exists():
+                cred_path = str(LOCAL_SERVICE_ACCOUNT)
             cred = credentials.Certificate(cred_path)
         firebase_admin.initialize_app(cred)
 
